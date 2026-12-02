@@ -51,3 +51,61 @@ resource "google_cloud_run_service_iam_member" "workflow_invoker" {
   role   = "roles/run.invoker"
   member = "serviceAccount:${google_service_account.gdelt_build.email}"
 }
+
+# Service account for Dataform execution
+
+resource "google_service_account" "dataform_runner" {
+  project      = var.project_id
+  account_id   = "gdelt-dataform-${var.environment}"
+  display_name = "GDELT Dataform Runtime"
+}
+
+# Allow Dataform to use its runtime service account
+
+resource "google_service_account_iam_member" "dataform_agent" {
+  for_each = toset([
+    "roles/iam.serviceAccountUser",
+    "roles/iam.serviceAccountTokenCreator"
+  ])
+
+  service_account_id = google_service_account.dataform_runner.name
+  role               = each.value
+  member             = "serviceAccount:${google_project_service_identity.dataform.email}"
+}
+
+# BigQuery job execution permission
+
+resource "google_project_iam_member" "dataform_job_user" {
+  project = var.project_id
+  role    = "roles/bigquery.jobUser"
+
+  member = "serviceAccount:${google_service_account.dataform_runner.email}"
+}
+
+# Read external tables in the raw dataset
+
+resource "google_bigquery_dataset_iam_member" "dataform_raw_reader" {
+  dataset_id = google_bigquery_dataset.raw.dataset_id
+  role       = "roles/bigquery.dataViewer"
+
+  member = "serviceAccount:${google_service_account.dataform_runner.email}"
+}
+
+# Write native tables in the preparation dataset
+
+resource "google_bigquery_dataset_iam_member" "dataform_prep_writer" {
+  dataset_id = google_bigquery_dataset.prep.dataset_id
+  role       = "roles/bigquery.dataEditor"
+
+  member = "serviceAccount:${google_service_account.dataform_runner.email}"
+}
+
+# Allow the existing Terraform deployment identity
+# to attach the Dataform service account
+
+resource "google_service_account_iam_member" "dataform_deployer" {
+  service_account_id = google_service_account.dataform_runner.name
+  role               = "roles/iam.serviceAccountUser"
+
+  member = "serviceAccount:gdelt-project@${var.project_id}.iam.gserviceaccount.com"
+}

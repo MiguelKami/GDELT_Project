@@ -1,11 +1,13 @@
 locals {
-  api = ["secretmanager.googleapis.com",
-         "cloudfunctions.googleapis.com",
-         "cloudbuild.googleapis.com",
-         "artifactregistry.googleapis.com",
-         "run.googleapis.com",
-         "workflows.googleapis.com",
-         "workflowexecutions.googleapis.com"
+    api = ["secretmanager.googleapis.com",
+            "cloudfunctions.googleapis.com",
+            "cloudbuild.googleapis.com",
+            "artifactregistry.googleapis.com",
+            "run.googleapis.com",
+            "workflows.googleapis.com",
+            "workflowexecutions.googleapis.com",
+            "dataform.googleapis.com",
+            "bigquery.googleapis.com"
          ]
     }
 
