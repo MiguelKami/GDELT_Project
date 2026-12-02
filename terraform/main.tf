@@ -1,7 +1,12 @@
 
 terraform {
   required_providers {
-      google-beta = {
+    google = {
+      source  = "hashicorp/google"
+      version = "~> 7.0"
+    }
+
+    google-beta = {
       source  = "hashicorp/google-beta"
       version = "~> 7.0"
     }
@@ -16,6 +21,11 @@ variable "project_id" {
 
 variable "environment" {
   type = string
+}
+
+provider "google" {
+  project = var.project_id
+  region  = "us-central1"
 }
 
 provider "google-beta" {
