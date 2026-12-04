@@ -28,7 +28,7 @@ resource "google_dataform_repository" "gdelt" {
     default_branch = var.environment
 
     authentication_token_secret_version = (
-      "${google_secret_manager_secret.dataform_git.id}/versions/1"
+      "${google_secret_manager_secret.dataform_git.id}/versions/2"
     )
   }
 
