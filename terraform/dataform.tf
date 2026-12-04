@@ -21,6 +21,17 @@ resource "google_dataform_repository" "gdelt" {
 
   service_account = google_service_account.dataform_runner.email
 
+
+  git_remote_settings {
+    url = "https://github.com/MiguelKami/GDELT_Project.git"
+
+    default_branch = var.environment
+
+    authentication_token_secret_version = (
+      "${google_secret_manager_secret.dataform_git.id}/versions/1"
+    )
+  }
+
   labels = {
     environment = var.environment
     project     = "gdelt"
@@ -32,6 +43,7 @@ resource "google_dataform_repository" "gdelt" {
     google_service_account_iam_member.dataform_deployer,
     google_project_iam_member.dataform_job_user,
     google_bigquery_dataset_iam_member.dataform_raw_reader,
-    google_bigquery_dataset_iam_member.dataform_prep_writer
+    google_bigquery_dataset_iam_member.dataform_prep_writer,
+    google_secret_manager_secret_iam_member.dataform_git_access
   ]
 }
