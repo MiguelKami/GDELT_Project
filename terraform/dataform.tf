@@ -23,7 +23,7 @@ resource "google_dataform_repository" "gdelt" {
 
 
   git_remote_settings {
-    url = "https://github.com/MiguelKami/GDELT_Project.git"
+    url = "https://github.com/MiguelKami/GDELT_Project_Dataform.git"
 
     default_branch = var.environment
 
