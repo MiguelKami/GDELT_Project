@@ -126,3 +126,13 @@ resource "google_service_account_iam_member" "workflow_dataform_runner_user" {
   member = "serviceAccount:${google_service_account.gdelt_build.email}"
 }
 
+
+removed {
+  from = google_service_account_iam_member.github_build_user
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+

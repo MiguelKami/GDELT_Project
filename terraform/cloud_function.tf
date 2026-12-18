@@ -54,10 +54,12 @@ build_config {
     # }
   }
 
+
   depends_on = [
     google_project_service.services,
     google_storage_bucket_object.gdelt_source,
     google_project_iam_member.gdelt_build_permissions,
-    google_service_account_iam_member.github_build_user
+    google_service_account_iam_member.github_runtime_user
   ]
+
 }
