@@ -24,50 +24,50 @@ resource "google_bigquery_dataset" "raw" {
 
 }
 
-resource "google_bigquery_table" "event" {
-  dataset_id = google_bigquery_dataset.prep.dataset_id
-  table_id   = "event"
+# resource "google_bigquery_table" "event" {
+#   dataset_id = google_bigquery_dataset.prep.dataset_id
+#   table_id   = "event"
 
-  time_partitioning {
-    type = "DAY"
-  }
+#   time_partitioning {
+#     type = "DAY"
+#   }
 
-  schema = file("${path.module}/schema/event.json")
-}
+#   schema = file("${path.module}/schema/event.json")
+# }
 
-resource "google_bigquery_table" "mention" {
-  dataset_id = google_bigquery_dataset.prep.dataset_id
-  table_id   = "mention"
+# resource "google_bigquery_table" "mention" {
+#   dataset_id = google_bigquery_dataset.prep.dataset_id
+#   table_id   = "mention"
 
-  deletion_protection = local.isprod
+#   deletion_protection = local.isprod
 
-  time_partitioning {
-    type  = "DAY"
-  }
+#   time_partitioning {
+#     type  = "DAY"
+#   }
 
-  schema = file("${path.module}/schema/mention.json")
+#   schema = file("${path.module}/schema/mention.json")
 
-  depends_on = [
-    google_bigquery_dataset.prep
-  ]
-}
+#   depends_on = [
+#     google_bigquery_dataset.prep
+#   ]
+# }
 
-resource "google_bigquery_table" "gkg" {
-  dataset_id = google_bigquery_dataset.prep.dataset_id
-  table_id   = "gkg"
+# resource "google_bigquery_table" "gkg" {
+#   dataset_id = google_bigquery_dataset.prep.dataset_id
+#   table_id   = "gkg"
 
-  deletion_protection = local.isprod
+#   deletion_protection = local.isprod
 
-  time_partitioning {
-    type  = "DAY"
-  }
+#   time_partitioning {
+#     type  = "DAY"
+#   }
 
-  schema = file("${path.module}/schema/gkg.json")
+#   schema = file("${path.module}/schema/gkg.json")
   
-  depends_on = [
-    google_bigquery_dataset.prep
-  ]
-}
+#   depends_on = [
+#     google_bigquery_dataset.prep
+#   ]
+# }
 
 
 resource "google_bigquery_table" "events_external" {
