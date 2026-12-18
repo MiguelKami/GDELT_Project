@@ -11,12 +11,18 @@ resource "google_workflows_workflow" "gdelt_pipeline" {
   }
 
 
+
   source_contents = templatefile(
     "${path.module}/yml/gdelt_ingestion.yml",
     {
       cf = google_cloudfunctions2_function.gdelt_ingestion.service_config[0].uri
+
+      dataform_repo = google_dataform_repository.gdelt.id
+
+      git_branch = var.environment
     }
   )
+ 
 
 
   depends_on = [

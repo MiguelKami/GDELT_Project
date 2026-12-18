@@ -36,13 +36,6 @@ resource "google_project_iam_member" "gdelt_build_permissions" {
   member = "serviceAccount:${google_service_account.gdelt_build.email}"
 }
 
-resource "google_service_account_iam_member" "github_build_user" {
-  service_account_id = google_service_account.gdelt_build.name
-  role               = "roles/iam.serviceAccountUser"
-
-  member = "serviceAccount:gdelt-project@${var.project_id}.iam.gserviceaccount.com"
-}
-
 resource "google_cloud_run_service_iam_member" "workflow_invoker" {
   project  = var.project_id
   location = google_cloudfunctions2_function.gdelt_ingestion.location
@@ -109,3 +102,27 @@ resource "google_service_account_iam_member" "dataform_deployer" {
 
   member = "serviceAccount:gdelt-project@${var.project_id}.iam.gserviceaccount.com"
 }
+
+resource "google_storage_bucket_iam_member" "dataform_storage_reader" {
+  bucket = google_storage_bucket.raw.name
+  role   = "roles/storage.objectViewer"
+
+  member = "serviceAccount:${google_service_account.dataform_runner.email}"
+}
+
+
+resource "google_project_iam_member" "workflow_dataform_editor" {
+  project = var.project_id
+  role    = "roles/dataform.editor"
+
+  member = "serviceAccount:${google_service_account.gdelt_build.email}"
+}
+
+resource "google_service_account_iam_member" "workflow_dataform_runner_user" {
+  service_account_id = google_service_account.dataform_runner.name
+
+  role = "roles/iam.serviceAccountUser"
+
+  member = "serviceAccount:${google_service_account.gdelt_build.email}"
+}
+
