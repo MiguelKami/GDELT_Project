@@ -1,17 +1,151 @@
 
 main:
+  params: [args]
   steps:
-    - call_gdelt_function:
+    - initialize:
+        assign:
+          - inputs: $${default(args, {})}
+          - repository: "${dataform_repo}"
+          - feeds: $${default(map.get(inputs, "feeds"), ["event", "mention", "gkg"])}
+          - load_only: $${default(map.get(inputs, "load_only"), false)}
+          - ingestion: "skipped"
+          - results: {}
+
+    - maybe_skip_ingestion:
+        switch:
+          - condition: $${load_only}
+            next: compile_dataform
+
+    - ingest_gdelt:
         call: http.post
         args:
           url: "${cf}"
           auth:
             type: OIDC
+          timeout: 600
           headers:
             Content-Type: application/json
           body:
-            source: "workflows"
+            source: workflows
         result: ingestion_result
 
-    - return_result:
-        return: $${ingestion_result.body}
+    - save_ingestion:
+        assign:
+          - ingestion: $${ingestion_result.body}
+
+    - compile_dataform:
+        call: http.post
+        args:
+          url: $${"https://dataform.googleapis.com/v1/" + repository + "/compilationResults"}
+          auth:
+            type: OAuth2
+          body:
+            gitCommitish: "${git_branch}"
+            codeCompilationConfig:
+              vars:
+                environment: "${git_branch}"
+        result: compilation
+
+    - check_compilation:
+        switch:
+          - condition: $${len(default(map.get(compilation.body, "compilationErrors"), [])) > 0}
+            next: compilation_failed
+
+    - run_loads:
+        parallel:
+          shared: [results]
+          for:
+            value: feed
+            in: $${feeds}
+            steps:
+              - initialize_feed:
+                  assign:
+                    - feed_result: {}
+
+              - run_one_feed:
+                  try:
+                    call: run_feed
+                    args:
+                      repository: $${repository}
+                      compilation_name: $${compilation.body.name}
+                      feed: $${feed}
+                    result: feed_result
+                  except:
+                    as: e
+                    steps:
+                      - record_error:
+                          assign:
+                            - feed_result:
+                                status: FAILED
+                                error: $${json.encode_to_string(e)}
+
+              - save_feed_result:
+                  assign:
+                    - results[feed]: $${feed_result}
+
+    - finish:
+        return:
+          ingestion: $${ingestion}
+          loads: $${results}
+
+    - compilation_failed:
+        raise: '$${"Dataform compilation failed: " + json.encode_to_string(compilation.body.compilationErrors)}'
+
+run_feed:
+  params: [repository, compilation_name, feed]
+  steps:
+    - create_invocation:
+        call: http.post
+        args:
+          url: $${"https://dataform.googleapis.com/v1/" + repository + "/workflowInvocations"}
+          auth:
+            type: OAuth2
+          body:
+            compilationResult: $${compilation_name}
+            invocationConfig:
+              includedTags:
+                - $${feed}
+              transitiveDependenciesIncluded: true
+        result: invocation
+
+    - initialize_poll:
+        assign:
+          - attempts: 0
+
+    - poll_status:
+        call: http.get
+        args:
+          url: $${"https://dataform.googleapis.com/v1/" + invocation.body.name}
+          auth:
+            type: OAuth2
+        result: current
+
+    - evaluate_status:
+        switch:
+          - condition: $${current.body.state == "SUCCEEDED"}
+            next: succeeded
+          - condition: $${current.body.state == "FAILED" or current.body.state == "CANCELLED"}
+            next: failed
+          - condition: $${attempts >= 120}
+            next: timed_out
+
+    - pause:
+        call: sys.sleep
+        args:
+          seconds: 15
+
+    - increment_poll:
+        assign:
+          - attempts: $${attempts + 1}
+        next: poll_status
+
+    - succeeded:
+        return:
+          status: SUCCEEDED
+          invocation: $${invocation.body.name}
+
+    - failed:
+        raise: '$${feed + " failed: " + current.body.state + " (" + invocation.body.name + ")"}'
+
+    - timed_out:
+        raise: '$${feed + " timed out: " + invocation.body.name}'
