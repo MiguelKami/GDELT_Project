@@ -4,7 +4,7 @@ main:
   steps:
     - initialize:
         assign:
-          - inputs: $${default(args, {})}
+          - inputs: $${args}
           - repository: "${dataform_repo}"
           - feeds: $${default(map.get(inputs, "feeds"), ["event", "mention", "gkg"])}
           - load_only: $${default(map.get(inputs, "load_only"), false)}
