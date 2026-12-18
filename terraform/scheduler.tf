@@ -7,24 +7,16 @@ resource "google_cloud_scheduler_job" "gdelt_scheduler" {
 
   time_zone   = "America/Vancouver"
 
-
   http_target {
     http_method = "POST"
+    uri = google_cloudfunctions2_function.gdelt_ingestion.service_config[0].uri
 
-    uri = "https://workflowexecutions.googleapis.com/v1/projects/${var.project_id}/locations/${google_workflows_workflow.gdelt_pipeline.region}/workflows/${google_workflows_workflow.gdelt_pipeline.name}/executions"
+    headers = {"Content-Type" = "application/json" }
+    body = base64encode(jsonencode({tentative = 1}))
 
-    headers = {
-      "Content-Type" = "application/json"
-    }
-
-    body = base64encode(jsonencode({
-      argument = "{}"
-    }))
-
-    oauth_token {
+    oidc_token {
       service_account_email = google_service_account.gdelt_build.email
-      scope = "https://www.googleapis.com/auth/cloud-platform"
+      audience = google_cloudfunctions2_function.gdelt_ingestion.service_config[0].uri
     }
   }
-
 }
